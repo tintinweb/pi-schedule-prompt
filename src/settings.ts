@@ -19,6 +19,8 @@ export interface ScheduleSettings {
    * `"workdir"` omits the field so every pi in this cwd fires it.
    */
   defaultJobScope?: JobScope;
+  /** Default false. When true, jobs never run in a separate session: `model` is rejected on add/update and existing model jobs run inline. */
+  disableSubagents?: boolean;
 }
 
 const FILE = "schedule-prompts-settings.json";
@@ -28,6 +30,7 @@ function sanitize(raw: unknown): ScheduleSettings {
   const r = raw as Record<string, unknown>;
   const out: ScheduleSettings = {};
   if (typeof r.widgetVisible === "boolean") out.widgetVisible = r.widgetVisible;
+  if (typeof r.disableSubagents === "boolean") out.disableSubagents = r.disableSubagents;
   if (r.defaultJobScope === "session" || r.defaultJobScope === "workdir") {
     out.defaultJobScope = r.defaultJobScope;
   }

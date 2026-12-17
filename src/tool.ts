@@ -15,6 +15,7 @@ export function createCronTool(
   getStorage: () => CronStorage,
   getScheduler: () => CronScheduler,
   getDefaultScope: () => JobScope = () => "session",
+  getSubagentsDisabled: () => boolean = () => false,
 ): ToolDefinition<typeof CronToolParams, CronToolDetails> {
   return {
     name: "schedule_prompt",
@@ -68,6 +69,11 @@ export function createCronTool(
             if (params.model !== undefined && params.model.length === 0) {
               throw new Error(
                 "'model' must be a non-empty string. Omit the field for inline (no-model) jobs."
+              );
+            }
+            if (params.model !== undefined && getSubagentsDisabled()) {
+              throw new Error(
+                "'model' is disabled by the disableSubagents setting. Omit 'model'; jobs run in this chat."
               );
             }
 
@@ -243,6 +249,11 @@ export function createCronTool(
             if (params.model !== undefined && params.model.length === 0) {
               throw new Error(
                 "'model' must be a non-empty string. To switch a job back to inline, remove and re-add it without 'model'."
+              );
+            }
+            if (params.model !== undefined && getSubagentsDisabled()) {
+              throw new Error(
+                "'model' is disabled by the disableSubagents setting. Omit 'model'; jobs run in this chat."
               );
             }
 

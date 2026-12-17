@@ -940,6 +940,17 @@ describe("CronScheduler — inline path is unaffected by mock", () => {
     );
   });
 
+  it("runs a model job inline when subagents are disabled", async () => {
+    const pi = makePi();
+    const job = exampleJob({ model: "haiku" });
+    const scheduler = new CronScheduler(makeStorage([job]), pi, makeCtx(), true);
+
+    await (scheduler as any).executeJob(job);
+
+    expect(mockRunSubagentOnce).not.toHaveBeenCalled();
+    expect(pi.sendUserMessage).toHaveBeenCalledWith("do the thing", { deliverAs: "followUp" });
+  });
+
   it("inline marker uses empty content and no delivery options (regression guard for double-injection)", async () => {
     const pi = makePi();
     const job = exampleJob(); // no model

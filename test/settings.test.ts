@@ -46,6 +46,13 @@ describe("ScheduleSettings — sanitize", () => {
     expect(loadSettings(cwd, true).defaultJobScope).toBeUndefined();
   });
 
+  it("accepts boolean disableSubagents and drops other types", () => {
+    writeProjectSettings({ disableSubagents: true });
+    expect(loadSettings(cwd, true).disableSubagents).toBe(true);
+    writeProjectSettings({ disableSubagents: "yes" });
+    expect(loadSettings(cwd, true).disableSubagents).toBeUndefined();
+  });
+
   it("preserves widgetVisible alongside defaultJobScope", () => {
     writeProjectSettings({ widgetVisible: false, defaultJobScope: "workdir" });
     const s = loadSettings(cwd, true);
