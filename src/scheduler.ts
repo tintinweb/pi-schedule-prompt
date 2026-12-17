@@ -73,11 +73,13 @@ export class CronScheduler {
   private readonly storage: CronStorage;
   private readonly pi: ExtensionAPI;
   private readonly ctx: ExtensionContext;
+  private readonly subagentsDisabled: boolean;
 
-  constructor(storage: CronStorage, pi: ExtensionAPI, ctx: ExtensionContext) {
+  constructor(storage: CronStorage, pi: ExtensionAPI, ctx: ExtensionContext, subagentsDisabled = false) {
     this.storage = storage;
     this.pi = pi;
     this.ctx = ctx;
+    this.subagentsDisabled = subagentsDisabled;
   }
 
   /**
@@ -318,7 +320,7 @@ export class CronScheduler {
       // then never emits agent_settled; poll until it is idle again.
       // An inline job's prompt from another idle job is still in preflight:
       // wait for its run. Bounded, in case that prompt never starts a run.
-      const inlinePending = !job.model && Date.now() - this.inlineFireAt < IDLE_RETRY_MS;
+      const inlinePending = !this.usesSubagent(job) && Date.now() - this.inlineFireAt < IDLE_RETRY_MS;
       if (!this.agentIdle() || this.ctx.hasPendingMessages?.() || inlinePending) {
         this.setIdleTimer(job, fireAt, IDLE_RETRY_MS);
         return;
@@ -328,7 +330,7 @@ export class CronScheduler {
       if (!fresh?.enabled) return;
       if (!CronScheduler.isLoadedFor(fresh, this.ctx.sessionManager.getSessionId())) return;
       this.firedThisStretch.add(job.id);
-      if (!job.model) this.inlineFireAt = Date.now();
+      if (!this.usesSubagent(job)) this.inlineFireAt = Date.now();
       void this.executeJob(job);
     }, Math.max(0, delay));
     this.idleTimers.set(job.id, { timer, fireAt });
@@ -451,7 +453,7 @@ export class CronScheduler {
 
     console.log(`Executing scheduled prompt: ${job.name} (${job.id})`);
 
-    if (job.model) {
+    if (this.usesSubagent(job)) {
       this.executeJobInSubagent(job);
       return;
     }
@@ -511,6 +513,11 @@ export class CronScheduler {
         error: error instanceof Error ? error.message : String(error),
       });
     }
+  }
+
+  /** A job with `model` runs in a separate session unless subagents are disabled. */
+  private usesSubagent(job: CronJob): boolean {
+    return !!job.model && !this.subagentsDisabled;
   }
 
   /**

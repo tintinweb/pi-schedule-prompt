@@ -288,6 +288,8 @@ By default the result is shown in chat but the parent agent is **not** woken up 
 
 > **Heads up:** Subagent jobs run unattended at fire time with the full default tool set (`bash`, `read`, `edit`, `write`, …) under your credentials. Treat persisted jobs in the project's job file as you would any auto-executed task — review prompts before adding, especially anything that mutates files or shells out.
 
+To turn off separate-session jobs, set `"disableSubagents": true` in either settings file (see **Storage**). Then `add` and `update` reject `model`, and existing jobs with `model` run inline in the current chat.
+
 ## Development
 
 **TypeScript check:**

@@ -110,6 +110,7 @@ export default async function (pi: ExtensionAPI) {
     () => storage,
     () => scheduler,
     () => settings.defaultJobScope ?? "session",
+    () => settings.disableSubagents === true,
   );
   pi.registerTool(tool);
 
@@ -138,7 +139,7 @@ export default async function (pi: ExtensionAPI) {
         "warning",
       );
     }
-    scheduler = new CronScheduler(storage, pi, ctx);
+    scheduler = new CronScheduler(storage, pi, ctx, settings.disableSubagents === true);
     widget = new CronWidget(storage, scheduler, pi, isWidgetVisible, ctx.sessionManager.getSessionId());
 
     scheduler.start();

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `disableSubagents` setting (default `false`). When `true`, `schedule_prompt` `add` and `update` reject `model`, and existing jobs with `model` run inline in the current chat.
+
 ## [0.5.1] - 2026-11-16
 
 ### Added

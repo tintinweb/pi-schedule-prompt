@@ -48,6 +48,7 @@ function makeCtx(sessionId = "test-session") {
 function buildTool(
   seedJobs: CronJob[] = [],
   getDefaultScope: () => "session" | "workdir" = () => "session",
+  getSubagentsDisabled: () => boolean = () => false,
 ) {
   const storage = makeStorage(seedJobs);
   const scheduler = makeScheduler();
@@ -55,6 +56,7 @@ function buildTool(
     () => storage,
     () => scheduler,
     getDefaultScope,
+    getSubagentsDisabled,
   );
   return { tool, storage };
 }
@@ -224,6 +226,46 @@ describe("schedule_prompt — notify behavior", () => {
       );
       expect(result.details?.error).toContain("'model' must be a non-empty string");
     });
+  });
+});
+
+describe("schedule_prompt — disableSubagents", () => {
+  const disabled = () => true;
+
+  it("rejects model on add", async () => {
+    const { tool } = buildTool([], undefined, disabled);
+    const result = await tool.execute(
+      "call",
+      { action: "add", schedule: "+10s", type: "once", prompt: "test", model: "haiku" } as any,
+      undefined,
+      undefined,
+      makeCtx(),
+    );
+    expect(result.details?.error).toContain("disableSubagents");
+  });
+
+  it("rejects model on update", async () => {
+    const { tool } = buildTool([exampleJob({ id: "j1" })], undefined, disabled);
+    const result = await tool.execute(
+      "call",
+      { action: "update", jobId: "j1", model: "haiku" } as any,
+      undefined,
+      undefined,
+      makeCtx(),
+    );
+    expect(result.details?.error).toContain("disableSubagents");
+  });
+
+  it("accepts add without model", async () => {
+    const { tool } = buildTool([], undefined, disabled);
+    const result = await tool.execute(
+      "call",
+      { action: "add", schedule: "+10s", type: "once", prompt: "test" } as any,
+      undefined,
+      undefined,
+      makeCtx(),
+    );
+    expect(result.details?.error).toBeUndefined();
   });
 });
 
